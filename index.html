@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sistem Absensi Digital SMKN 1 Cirebon — Prototype</title>
+    <!-- Bootstrap CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        /* Custom Styles with Blue-White Theme */
+        :root {
+            --primary-blue: #1E3A8A;
+            /* Biru primer */
+            --secondary-blue: #3B82F6;
+            /* Biru lebih terang */
+            --white: #FFFFFF;
+            --gray-light: #F3F4F6;
+            --gray-medium: #9CA3AF;
+            --gray-dark: #374151;
+        }
+
+        body {
+            background-color: var(--gray-light);
+            color: var(--gray-dark);
+        }
+
+        .header-bg {
+            background: linear-gradient(to right, var(--primary-blue), var(--secondary-blue));
+        }
+
+        .card {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-blue);
+            border-color: var(--primary-blue);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-blue);
+            border-color: var(--secondary-blue);
+        }
+
+        .btn-secondary {
+            background-color: var(--white);
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--gray-light);
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: var(--gray-light);
+        }
+
+        .spinner {
+            border: 2px solid var(--primary-blue);
+            border-top-color: transparent;
+        }
+
+        .scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+        }
+
+        video {
+            background: black;
+            border: 2px solid var(--gray-light);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="container py-4">
+        <!-- Header -->
+        <header class="d-flex align-items-center justify-content-between mb-4 p-4 header-bg text-white rounded shadow">
+            <div class="d-flex align-items-center gap-3">
+                <img src="./logo.png" alt="Logo SMKN 1 Cirebon" class="rounded-circle"
+                    width="40" height="40">
+                <h1 class="h4 mb-0">Sistem Absensi Digital SMKN 1 Cirebon</h1>
+            </div>
+            <div id="header-actions" class="d-flex align-items-center gap-3">
+                <span id="current-role">Belum login</span>
+                <button id="btn-logout" class="btn btn-primary btn-sm d-none">Logout</button>
+            </div>
+        </header>
+
+        <!-- Modal untuk Feedback -->
+        <div class="modal fade" id="modal-feedback" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modal-title"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="modal-message"></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOGIN VIEW -->
+        <main id="view-login" class="card max-w-md mx-auto">
+            <div class="card-body">
+                <h2 class="card-title mb-4">Login</h2>
+                <p class="text-muted mb-4">Masukkan NIS atau email untuk login. Ini adalah simulasi frontend.</p>
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label class="form-label">NIS / Email</label>
+                        <input id="loginId" type="text" class="form-control"
+                            placeholder="Contoh: 123456 atau siswa@smk.local" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Pilih Role</label>
+                        <select id="loginRole" class="form-select">
+                            <option value="siswa">Siswa</option>
+                            <option value="guru">Guru</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <button type="submit" class="btn btn-primary">
+                            <span id="login-spinner" class="spinner-border spinner-border-sm d-none" role="status"
+                                aria-hidden="true"></span>
+                            Login
+                        </button>
+                        <button type="button" id="btn-demo-data" class="btn btn-secondary btn-sm">Isi Data
+                            Contoh</button>
+                    </div>
+                </form>
+                <hr class="my-4">
+                <p class="text-muted">Catatan: Prototype ini hanya simulasi frontend tanpa koneksi server.</p>
+            </div>
+        </main>
+
+        <!-- SISWA DASHBOARD VIEW -->
+        <section id="view-siswa-dashboard" class="d-none">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="card-title">Dashboard Siswa</h2>
+                    <p class="text-muted mb-4">Selamat datang, <span id="siswa-name"></span>! Pilih menu di bawah ini.
+                    </p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <button id="btn-absen-hari-ini" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-qrcode me-2"></i> Absen Hari Ini
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-list-mapel" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-book me-2"></i> List Mapel Hari Ini
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-history-absen" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-history me-2"></i> History Absen
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-catatan-materi" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-notes-medical me-2"></i> Catatan Materi
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-ajukan-izin" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-file-medical me-2"></i> Ajukan Izin
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABSEN HARI INI VIEW (Scan QR) -->
+        <section id="view-absen-hari-ini" class="d-none card">
+            <div class="card-body">
+                <button id="btn-back-dashboard" class="btn btn-secondary mb-4"><i class="fas fa-arrow-left me-2"></i>
+                    Kembali ke Dashboard</button>
+                <h3 class="card-title mb-3">Absen Hari Ini dengan QR</h3>
+                <p class="text-muted mb-3">Gunakan kamera untuk scan QR Code di kelas. Tekan "Simulate Scan" untuk demo.
+                </p>
+                <div class="position-relative mb-3">
+                    <video id="videoPreview" class="w-100" height="300"></video>
+                    <div class="scan-overlay d-flex align-items-center justify-content-center">
+                        <i class="fas fa-qrcode fa-3x"></i>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button id="btn-start-scanner" class="btn btn-secondary">
+                        <i class="fas fa-camera me-2"></i> Mulai Scanner
+                    </button>
+                    <button id="btn-sim-scan" class="btn btn-primary">
+                        <i class="fas fa-qrcode me-2"></i> Simulate Scan
+                    </button>
+                    <button id="btn-get-location" class="btn btn-secondary">
+                        <i class="fas fa-map-marker-alt me-2"></i> Ambil Lokasi
+                    </button>
+                </div>
+                <p class="text-muted">Lokasi: <span id="loc-display">-</span></p>
+                <div id="scan-result" class="mt-2"></div>
+            </div>
+        </section>
+
+        <!-- LIST MAPEL HARI INI VIEW -->
+        <section id="view-list-mapel" class="d-none card">
+            <div class="card-body">
+                <button id="btn-back-dashboard" class="btn btn-secondary mb-4"><i class="fas fa-arrow-left me-2"></i>
+                    Kembali ke Dashboard</button>
+                <h3 class="card-title mb-3">List Mata Pelajaran Hari Ini</h3>
+                <p class="text-muted mb-3">Mapel yang dibuka absen hari ini. Scan QR untuk absen per mapel.</p>
+                <div id="mapel-list" class="list-group"></div>
+            </div>
+        </section>
+
+        <!-- HISTORY ABSEN VIEW -->
+        <section id="view-history-absen" class="d-none card">
+            <div class="card-body">
+                <button id="btn-back-dashboard" class="btn btn-secondary mb-4"><i class="fas fa-arrow-left me-2"></i>
+                    Kembali ke Dashboard</button>
+                <h3 class="card-title mb-3">History Absen</h3>
+                <p class="text-muted mb-3">Riwayat absen kamu. Filter berdasarkan tanggal atau mapel.</p>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <input id="filter-tanggal" type="date" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <select id="filter-mapel" class="form-select">
+                            <option value="">Semua Mapel</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <button id="btn-filter-history" class="btn btn-primary w-100">Filter</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Mapel</th>
+                                <th>Status</th>
+                                <th>Jam</th>
+                                <th>Jarak (m)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="siswa-history"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- CATATAN MATERI VIEW -->
+        <section id="view-catatan-materi" class="d-none card">
+            <div class="card-body">
+                <button id="btn-back-dashboard" class="btn btn-secondary mb-4"><i class="fas fa-arrow-left me-2"></i>
+                    Kembali ke Dashboard</button>
+                <h3 class="card-title mb-3">Catatan Materi dari Guru</h3>
+                <p class="text-muted mb-3">Catatan materi per mapel dari guru. Pilih mapel untuk melihat detail.</p>
+                <select id="materi-mapel-select" class="form-select mb-4">
+                    <option value="">Pilih Mapel</option>
+                </select>
+                <div id="materi-content" class="p-3 bg-light rounded"></div>
+            </div>
+        </section>
+
+        <!-- AJUKAN IZIN VIEW -->
+        <section id="view-ajukan-izin" class="d-none card">
+            <div class="card-body">
+                <button id="btn-back-dashboard" class="btn btn-secondary mb-4"><i class="fas fa-arrow-left me-2"></i>
+                    Kembali ke Dashboard</button>
+                <h3 class="card-title mb-3">Ajukan Izin</h3>
+                <form id="izinForm" class="space-y-4">
+                    <div>
+                        <label class="form-label">Tanggal</label>
+                        <input type="date" id="izinTanggal" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Alasan</label>
+                        <select id="izinAlasan" class="form-select">
+                            <option value="sakit">Sakit</option>
+                            <option value="keperluan">Keperluan Keluarga</option>
+                            <option value="lain">Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Bukti (opsional)</label>
+                        <input type="file" id="izinFile" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span id="izin-spinner" class="spinner-border spinner-border-sm d-none"></span>
+                        Ajukan Izin
+                    </button>
+                </form>
+                <div id="izin-msg" class="mt-3 text-muted"></div>
+            </div>
+        </section>
+
+        <!-- ADMIN DASHBOARD VIEW -->
+        <section id="view-admin-dashboard" class="d-none">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="card-title">Dashboard Admin</h2>
+                    <p class="text-muted mb-4">Selamat datang, <span id="admin-name"></span>! Pilih menu di bawah ini.
+                    </p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <button id="btn-import-siswa" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-upload me-2"></i> Import Siswa
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-import-guru" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-upload me-2"></i> Import Guru
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-generate-qr-admin" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-qrcode me-2"></i> Generate QR Code
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-kelola-kelas" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-school me-2"></i> Kelola Kelas
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-kelola-mapel" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-book me-2"></i> Kelola Mapel
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-kelola-jadwal" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-calendar me-2"></i> Kelola Jadwal
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-laporan-absensi-admin" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-file-export me-2"></i> Laporan Absensi
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button id="btn-approve-izin-admin" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-check me-2"></i> Approve Izin
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Import Siswa Modal -->
+            <div class="modal fade" id="modal-import-siswa" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Import Data Siswa</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <input type="file" class="form-control mb-3" id="file-import-siswa">
+                            <p class="text-muted">Unggah file Excel (simulasi).</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="button" class="btn btn-primary" id="btn-confirm-import-siswa">Import</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Import Guru Modal -->
+            <div class="modal fade" id="modal-import-guru" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Import Data Guru</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <input type="file" class="form-control mb-3" id="file-import-guru">
+                            <p class="text-muted">Unggah file Excel (simulasi).</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="button" class="btn btn-primary" id="btn-confirm-import-guru">Import</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generate QR Modal -->
+            <div class="modal fade" id="modal-generate-qr" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Generate QR Code</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <select id="admin-user-select" class="form-select mb-3">
+                                <option value="">Pilih User</option>
+                            </select>
+                            <div class="text-center">
+                                <img id="admin-qr-img" src="" alt="QR Code" class="img-fluid" style="max-width: 200px;">
+                            </div>
+                            <p id="admin-qr-meta" class="text-muted mt-2"></p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kelola Kelas Modal (simulasi) -->
+            <div class="modal fade" id="modal-kelola-kelas" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Kelola Kelas</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="text-muted">Fitur kelola kelas (simulasi).</p>
+                            <!-- Tambah form sederhana jika perlu -->
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="button" class="btn btn-primary">Simpan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Serupa untuk Kelola Mapel, Jadwal, Laporan, Approve Izin -->
+            <!-- ... (Tambahkan modal serupa untuk setiap fitur admin dan guru jika diperlukan) */-->
+
+        </section>
+
+        <!-- GURU DASHBOARD VIEW -->
+            <section id="view-guru-dashboard" class="d-none">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h2 class="card-title">Dashboard Guru</h2>
+                        <p class="text-muted mb-4">Selamat datang, <span id="guru-name"></span>! Pilih menu di bawah
+                            ini.</p>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <button id="btn-input-absensi" class="btn btn-primary w-100 py-3">
+                                    <i class="fas fa-pen me-2"></i> Pengaturan Absensi
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <button id="btn-lihat-dashboard" class="btn btn-primary w-100 py-3">
+                                    <i class="fas fa-chart-bar me-2"></i> Lihat Dashboard Absensi
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <button id="btn-approve-izin-guru" class="btn btn-primary w-100 py-3">
+                                    <i class="fas fa-check me-2"></i> Approve Izin
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <button id="btn-kelola-wali" class="btn btn-primary w-100 py-3">
+                                    <i class="fas fa-users me-2"></i> Kelola Wali Kelas
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Absensi Modal -->
+                <div class="modal fade" id="modal-input-absensi" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Input Absensi Manual</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <select id="guru-jadwal-select" class="form-select mb-3">
+                                    <option value="">Pilih Jadwal</option>
+                                </select>
+                                <select id="guru-siswa-select" class="form-select mb-3">
+                                    <option value="">Pilih Siswa</option>
+                                </select>
+                                <select id="guru-status-select" class="form-select mb-3">
+                                    <option value="hadir">Hadir</option>
+                                    <option value="sakit">Sakit</option>
+                                    <option value="izin">Izin</option>
+                                    <option value="alpa">Alpa</option>
+                                </select>
+                                <p class="text-muted">Input absensi (simulasi).</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                <button type="button" class="btn btn-primary"
+                                    id="btn-confirm-input-absensi">Simpan</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Serupa untuk Lihat Dashboard, Approve Izin, Kelola Wali -->
+                <!-- ... (Tambahkan modal serupa untuk setiap fitur guru jika diperlukan) -->
+            </section>
+
+            <!-- Footer -->
+            <footer class="mt-8 text-center text-muted">
+                Prototype UI — SMKN 1 Cirebon RPL 2025
+            </footer>
+    </div>
+
+    <script>
+        /* ---------- App Data (Mock) ---------- */
+        const SCHOOL_LAT = -6.7320; // Koordinat SMKN 1 Cirebon
+        const SCHOOL_LNG = 108.5588;
+        const MAX_DISTANCE_M = 50;
+
+        const sampleUsers = [
+            { id: 1, role: 'siswa', name: 'Bintang Fairuz', nis: '12329269', qr_token: 'QR-SISWA-12329269' },
+            { id: 2, role: 'siswa', name: 'Dela Ayu', nis: '12329271', qr_token: 'QR-SISWA-12329271' },
+            { id: 3, role: 'siswa', name: 'Geo Ananda', nis: '12329275', qr_token: 'QR-SISWA-12329275' },
+            { id: 10, role: 'guru', name: 'Herri Heriyanto', nip: '198110082009011009', qr_token: 'QR-GURU-19811008' },
+            { id: 99, role: 'admin', name: 'Admin SMK', email: 'admin@smk1cirebon.sch.id', qr_token: 'QR-ADMIN-001' },
+        ];
+
+        let mockJadwal = [
+            { id: 1, hari: 'Senin', jam: '08:00-09:30', kelas: 'XII RPL 1', mapel: 'Pemrograman Web', guruId: 10, opened: true },
+            { id: 2, hari: 'Senin', jam: '10:00-11:30', kelas: 'XII RPL 1', mapel: 'Basis Data', guruId: 10, opened: true },
+            { id: 3, hari: 'Senin', jam: '13:00-14:30', kelas: 'XII RPL 1', mapel: 'Desain Grafis', guruId: 10, opened: false },
+        ];
+
+        let mockAbsensi = [
+            { id: 1, userId: 1, tanggal: '2025-08-27', mapel: 'Pemrograman Web', status: 'hadir', jam: '08:05', distance: 12 },
+            { id: 2, userId: 1, tanggal: '2025-08-28', mapel: 'Basis Data', status: 'izin', jam: '00:00', distance: null },
+        ];
+
+        let mockIzin = [
+            { id: 1, userId: 1, tanggal: '2025-08-28', alasan: 'sakit', status: 'pending' },
+        ];
+
+        let mockMateri = [
+            { mapel: 'Pemrograman Web', catatan: 'Materi hari ini: HTML5 dan CSS3. Tugas: Buat halaman sederhana.' },
+            { mapel: 'Basis Data', catatan: 'Pembahasan SQL Query. Praktek: JOIN tables.' },
+            { mapel: 'Desain Grafis', catatan: 'Prinsip UI/UX. Tools: Figma.' },
+        ];
+
+        let currentUser = null;
+        let currentCoords = null;
+
+        /* ---------- Utility: Haversine Distance ---------- */
+        function haversineDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000; // meters
+            const toRad = v => v * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        /* ---------- SPA Helpers ---------- */
+        function showView(id) {
+            document.querySelectorAll('main, section').forEach(el => {
+                if (el.id.startsWith('view-')) el.classList.add('d-none');
+            });
+            document.getElementById(id).classList.remove('d-none');
+            document.getElementById('current-role').textContent = currentUser ? `${currentUser.name} (${currentUser.role})` : 'Belum login';
+            document.getElementById('btn-logout').classList.toggle('d-none', !currentUser);
+        }
+
+        function showModal(title, message, type = 'info') {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('modal-message').className = type === 'error' ? 'text-danger' : type === 'success' ? 'text-success' : 'text-muted';
+            const modal = new bootstrap.Modal(document.getElementById('modal-feedback'));
+            modal.show();
+        }
+
+        /* ---------- Render Functions ---------- */
+        function renderSiswaHistory(userId, tanggal = '', mapel = '') {
+            const tbody = document.getElementById('siswa-history');
+            tbody.innerHTML = '';
+            let rows = mockAbsensi.filter(a => a.userId == userId);
+            if (tanggal) rows = rows.filter(a => a.tanggal === tanggal);
+            if (mapel) rows = rows.filter(a => a.mapel === mapel);
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Belum ada riwayat</td></tr>';
+                return;
+            }
+            rows.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.tanggal}</td>
+                    <td>${r.mapel}</td>
+                    <td class="${r.status === 'hadir' ? 'text-success' : r.status === 'izin' ? 'text-primary' : r.status === 'sakit' ? 'text-warning' : 'text-danger'}">${r.status}</td>
+                    <td>${r.jam}</td>
+                    <td>${r.distance ?? '-'}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderListMapel() {
+            const list = document.getElementById('mapel-list');
+            list.innerHTML = '';
+            const today = new Date().getDay(); // 0 = Minggu, 1 = Senin, dll.
+            const todayMapel = mockJadwal.filter(j => j.opened && ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'].indexOf(j.hari) === today);
+            if (todayMapel.length === 0) {
+                list.innerHTML = '<div class="list-group-item text-muted">Tidak ada mapel yang dibuka hari ini.</div>';
+                return;
+            }
+            todayMapel.forEach(j => {
+                const item = document.createElement('div');
+                item.className = 'list-group-item d-flex justify-content-between align-items-center';
+                item.innerHTML = `
+                    <div>
+                        <h5 class="mb-1">${j.mapel}</h5>
+                        <small class="text-muted">${j.hari} ${j.jam} — ${j.kelas}</small>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="showView('view-absen-hari-ini')">Absen QR</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function populateFilterMapel() {
+            const sel = document.getElementById('filter-mapel');
+            sel.innerHTML = '<option value="">Semua Mapel</option>';
+            const uniqueMapel = [...new Set(mockAbsensi.map(a => a.mapel))];
+            uniqueMapel.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m;
+                sel.appendChild(opt);
+            });
+        }
+
+        function populateMateriSelect() {
+            const sel = document.getElementById('materi-mapel-select');
+            sel.innerHTML = '<option value="">Pilih Mapel</option>';
+            mockMateri.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.mapel;
+                opt.textContent = m.mapel;
+                sel.appendChild(opt);
+            });
+        }
+
+        function renderMateri(mapel) {
+            const content = document.getElementById('materi-content');
+            const materi = mockMateri.find(m => m.mapel === mapel);
+            if (!materi) {
+                content.innerHTML = '<p class="text-muted">Tidak ada catatan untuk mapel ini.</p>';
+                return;
+            }
+            content.innerHTML = `
+                <h5 class="mb-2">${materi.mapel}</h5>
+                <p>${materi.catatan}</p>
+            `;
+        }
+
+        function populateAdminUserSelect() {
+            const sel = document.getElementById('admin-user-select');
+            sel.innerHTML = '<option value="">Pilih User</option>';
+            sampleUsers.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                opt.textContent = `${u.name} (${u.role})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function renderAdminQr(userId) {
+            const u = sampleUsers.find(x => x.id == Number(userId));
+            const img = document.getElementById('admin-qr-img');
+            const meta = document.getElementById('admin-qr-meta');
+            if (!u) {
+                img.src = '';
+                meta.textContent = '';
+                return;
+            }
+            // Simulasi QR with canvas
+            const canvas = document.createElement('canvas');
+            canvas.width = 200; canvas.height = 200;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 200, 200);
+            ctx.fillStyle = '#111'; ctx.font = '14px Arial';
+            ctx.fillText('QR Token:', 20, 30);
+            ctx.fillText(u.qr_token, 20, 50);
+            img.src = canvas.toDataURL();
+            meta.textContent = `Token: ${u.qr_token}`;
+        }
+
+        function populateGuruJadwalSelect() {
+            const sel = document.getElementById('guru-jadwal-select');
+            sel.innerHTML = '<option value="">Pilih Jadwal</option>';
+            mockJadwal.forEach(j => {
+                const opt = document.createElement('option');
+                opt.value = j.id;
+                opt.textContent = `${j.mapel} (${j.kelas}) - ${j.hari} ${j.jam}`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function populateGuruSiswaSelect() {
+            const sel = document.getElementById('guru-siswa-select');
+            sel.innerHTML = '<option value="">Pilih Siswa</option>';
+            sampleUsers.filter(u => u.role === 'siswa').forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.name} (NIS: ${s.nis})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        /* ---------- Actions ---------- */
+        // Login Form
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const spinner = document.getElementById('login-spinner');
+            spinner.classList.remove('d-none');
+            await new Promise(resolve => setTimeout(resolve, 1000)); // Simulasi loading
+            const id = document.getElementById('loginId').value.trim();
+            const role = document.getElementById('loginRole').value;
+            let user = sampleUsers.find(u => (role === 'siswa' && u.nis === id) || (role === 'guru' && u.nip === id) || (role === 'admin' && u.email === id));
+            if (!user) {
+                user = { id: Date.now(), role, name: `${role} (Demo)`, loginId: id, qr_token: `QR-DEMO-${Date.now()}` };
+            }
+            currentUser = user;
+            spinner.classList.add('d-none');
+            showView(`view-${role}-dashboard`);
+            if (role === 'siswa') {
+                document.getElementById('siswa-name').textContent = user.name;
+                populateFilterMapel();
+                populateMateriSelect();
+            } else if (role === 'guru') {
+                document.getElementById('guru-name').textContent = user.name;
+                populateGuruJadwalSelect();
+                populateGuruSiswaSelect();
+            } else if (role === 'admin') {
+                document.getElementById('admin-name').textContent = user.name;
+                populateAdminUserSelect();
+            }
+            showModal('Login Berhasil', `Selamat datang, ${user.name}!`, 'success');
+        });
+
+        // Logout
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            currentUser = null;
+            showView('view-login');
+            showModal('Logout Berhasil', 'Anda telah keluar dari sistem.', 'info');
+        });
+
+        // Demo Data
+        document.getElementById('btn-demo-data').addEventListener('click', () => {
+            document.getElementById('loginId').value = '12329269';
+            document.getElementById('loginRole').value = 'siswa';
+            showModal('Data Contoh', 'NIS: 12329269 (Bintang Fairuz). Klik Login untuk mencoba.', 'info');
+        });
+
+        // Back to Dashboard (untuk semua role)
+        document.querySelectorAll('#btn-back-dashboard').forEach(btn => {
+            btn.addEventListener('click', () => {
+                showView(`view-${currentUser.role}-dashboard`);
+            });
+        });
+
+        // Siswa Buttons
+        document.getElementById('btn-absen-hari-ini').addEventListener('click', () => {
+            showView('view-absen-hari-ini');
+            simulateScanScreen();
+        });
+
+        document.getElementById('btn-list-mapel').addEventListener('click', () => {
+            showView('view-list-mapel');
+            renderListMapel();
+        });
+
+        document.getElementById('btn-history-absen').addEventListener('click', () => {
+            showView('view-history-absen');
+            renderSiswaHistory(currentUser.id);
+        });
+
+        document.getElementById('btn-catatan-materi').addEventListener('click', () => {
+            showView('view-catatan-materi');
+        });
+
+        document.getElementById('btn-ajukan-izin').addEventListener('click', () => {
+            showView('view-ajukan-izin');
+        });
+
+        // Admin Buttons
+        document.getElementById('btn-import-siswa').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-import-siswa'));
+            modal.show();
+        });
+
+        document.getElementById('btn-import-guru').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-import-guru'));
+            modal.show();
+        });
+
+        document.getElementById('btn-generate-qr-admin').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-generate-qr'));
+            modal.show();
+        });
+
+        document.getElementById('btn-kelola-kelas').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-kelola-kelas'));
+            modal.show();
+        });
+
+        document.getElementById('btn-kelola-admin').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-kelola-admin'));
+            modal.show();
+        });
+
+        document.getElementById('btn-kelola-mapel').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-kelola-mapel'));
+            modal.show();
+        });
+
+        document.getElementById('btn-kelola-jadwal').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-kelola-jadwal'));
+            modal.show();
+        });
+
+        document.getElementById('btn-laporan-absensi-admin').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-laporan-absensi'));
+            modal.show();
+        });
+
+        document.getElementById('btn-approve-izin-admin').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-approve-izin'));
+            modal.show();
+        });
+
+        document.getElementById('btn-kelola-izin-admin').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-kelola-izin'));
+            modal.show();
+        });
+
+        // ... (Tambahkan event listener untuk tombol admin lainnya, serupa dengan di atas)
+
+        // Confirm Import Siswa
+        document.getElementById('btn-confirm-import-siswa').addEventListener('click', () => {
+            showModal('Import Berhasil', 'Data siswa berhasil diimpor (simulasi).', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modal-import-siswa')).hide();
+        });
+
+        // Confirm Import Guru
+        document.getElementById('btn-confirm-import-guru').addEventListener('click', () => {
+            showModal('Import Berhasil', 'Data guru berhasil diimpor (simulasi).', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modal-import-guru')).hide();
+        });
+
+        // Generate QR Admin
+        document.getElementById('admin-user-select').addEventListener('change', (e) => {
+            renderAdminQr(e.target.value);
+        });
+
+        // Guru Buttons
+        document.getElementById('btn-input-absensi').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-input-absensi'));
+            modal.show();
+        });
+
+        // Confirm Input Absensi
+        document.getElementById('btn-confirm-input-absensi').addEventListener('click', () => {
+            showModal('Absensi Tersimpan', 'Absensi manual berhasil disimpan (simulasi).', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modal-input-absensi')).hide();
+        });
+
+        document.getElementById('btn-lihat-dashboard').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-lihat-dashboard'));
+            modal.show();
+        });
+
+        document.getElementById('btn-approve-izin-guru').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-approve-izin-guru'));
+            modal.show();
+        });
+
+        document.getElementById('btn-kelola-wali').addEventListener('click', () => {
+            const modal = new bootstrap.Modal(document.getElementById('modal-kelola-wali'));
+            modal.show();
+        });
+
+        // ... (Tambahkan event listener untuk tombol guru lainnya, serupa dengan di atas)
+
+
+
+     // Scan Actions
+        document.getElementById('btn-sim-scan').addEventListener('click', async () => {
+            const t = document.getElementById('sim-tanggal').value;
+            const m = document.getElementById('sim-mapel').value;
+            const s = document.getElementById('sim-status').value;
+            if (!t || !m || !s) {
+                showModal('Error', 'Isi tanggal, mapel, dan status.', 'error');
+                return;
+            }
+            mockAbsensi.push({
+                id: Date.now(),
+                userId: currentUser.id,
+                tanggal: t,
+                mapel: m,
+                status: s,
+                jam: '00:00',
+                distance: null
+            });
+            showModal('Absensi Tersimpan', 'Absensi berhasil disimpan (simulasi).', 'success');
+        })
+
+        // Izin Form
+        document.getElementById('izinForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const spinner = document.getElementById('izin-spinner');
+            spinner.classList.remove('hidden');
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            const t = document.getElementById('izinTanggal').value;
+            const a = document.getElementById('izinAlasan').value;
+            if (!t || !a) {
+                spinner.classList.add('hidden');
+                showModal('Error', 'Isi tanggal dan alasan.', 'error');
+                return;
+            }
+            mockAbsensi.push({
+                id: Date.now(),
+                userId: currentUser.id,
+                tanggal: t,
+                mapel: '—',
+                status: 'izin',
+                jam: '00:00',
+                distance: null
+            });
+            spinner.classList.add('hidden');
+            document.getElementById('izin-msg').textContent = 'Izin berhasil diajukan.';
+            showModal('Izin Diajukan', 'Pengajuan izin berhasil dikirim (simulasi).', 'success');
+        });
+
+        // Filter History
+        document.getElementById('btn-filter-history').addEventListener('click', () => {
+            const tanggal = document.getElementById('filter-tanggal').value;
+            const mapel = document.getElementById('filter-mapel').value;
+            renderSiswaHistory(currentUser.id, tanggal, mapel);
+        });
+
+        // Materi Select
+        document.getElementById('materi-mapel-select').addEventListener('change', (e) => {
+            renderMateri(e.target.value);
+        });
+
+        // Simulasi Layar Scan dengan Video
+        function simulateScanScreen(active = false) {
+            const video = document.getElementById('videoPreview');
+            if (active) {
+                // Simulasi camera preview
+                video.src = 'https://via.placeholder.com/640x360?text=Camera+Preview'; // Placeholder
+            } else {
+                video.src = '';
+            }
+        }
+
+        // Back to Dashboard
+            document.querySelectorAll('#btn-back-dashboard').forEach(btn => {
+                btn.addEventListener('click', () => showView('view-siswa-dashboard'));
+            });
+
+        // Dashboard Buttons
+            document.getElementById('btn-absen-hari-ini').addEventListener('click', () => {
+                showView('view-absen-hari-ini');
+                simulateScanScreen();
+            });
+
+        /* ---------- Bootstrap ---------- */
+        (function init() {
+            showView('view-login');
+            populateFilterMapel();
+            populateMateriSelect();
+            populateAdminUserSelect();
+            populateGuruJadwalSelect();
+            populateGuruSiswaSelect();
+        })();
+    </script>
+</body>
+
+</html>
